@@ -4,12 +4,13 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import Todo from '../models/Todo.js';
 import requireAuth from '../middleware/auth.js';
-import { DATE_PATTERN, DATE_MESSAGE } from '../lib/validators.js';
+import { DATE_PATTERN, DATE_MESSAGE, normalizeReminders } from '../lib/validators.js';
 
 const router = Router();
 
 // 클라이언트가 수정할 수 있는 필드 (user, createdAt 같은 필드는 바꿀 수 없어요)
 const EDITABLE_FIELDS = ['text', 'done', 'date', 'dueDate', 'time', 'carryCount', 'bonusXp', 'starred'];
+const REMINDERS_MESSAGE = '알림은 최대 3개까지, 정한 시각 몇 분 전(0~1440)으로 골라 주세요';
 
 const isValidId = (id) => mongoose.isValidObjectId(id);
 
@@ -61,6 +62,8 @@ router.get('/:id', (req, res) => {
 // 필수: text, date  /  선택: dueDate, time
 router.post('/', async (req, res) => {
   const { text, date, dueDate, time } = req.body ?? {};
+  const reminders = normalizeReminders(req.body?.reminders);
+  if (!reminders) return res.status(400).json({ message: REMINDERS_MESSAGE });
 
   const todo = await Todo.create({
     user: req.userId,
@@ -69,6 +72,7 @@ router.post('/', async (req, res) => {
     originDate: date, // 처음 계획한 날 = 처음 하는 날
     dueDate: dueDate || null,
     time: time || null,
+    ...reminders,
   });
 
   res.status(201).json(todo);
@@ -87,6 +91,12 @@ router.patch('/:id', async (req, res) => {
 
   for (const field of EDITABLE_FIELDS) {
     if (field in body) todo[field] = body[field];
+  }
+  if ('reminders' in body) {
+    const reminders = normalizeReminders(body.reminders);
+    if (!reminders) return res.status(400).json({ message: REMINDERS_MESSAGE });
+    todo.customReminders = reminders.customReminders;
+    todo.reminders = reminders.reminders;
   }
 
   // 완료 상태가 바뀌면 완료 시각도 함께 맞춰요.

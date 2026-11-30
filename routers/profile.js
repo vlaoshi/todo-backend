@@ -2,7 +2,7 @@
 // index.js에서 /api/profile 경로에 연결돼요.
 import { Router } from 'express';
 import requireAuth from '../middleware/auth.js';
-import Profile, { stageExpr } from '../models/Profile.js';
+import Profile, { REMINDER_CHOICES, REMINDER_DEFAULT, stageExpr } from '../models/Profile.js';
 import { DATE_PATTERN } from '../lib/validators.js';
 
 const router = Router();
@@ -32,6 +32,7 @@ router.get('/', async (req, res) => {
         xp: 0,
         stage: 1,
         lastCheckInDate: null,
+        reminderMinutes: REMINDER_DEFAULT,
         createdAt: now,
         updatedAt: now,
       },
@@ -52,6 +53,10 @@ router.patch('/', async (req, res) => {
   const hasDelta = 'xpDelta' in body;
   const hasCheckIn = 'lastCheckInDate' in body;
   const hasEngraving = 'engraving' in body;
+  const hasReminder = 'reminderMinutes' in body;
+  if (hasReminder && !REMINDER_CHOICES.includes(body.reminderMinutes)) {
+    return res.status(400).json({ message: '알림 시간은 목록에서 골라 주세요' });
+  }
   const { xpDelta, lastCheckInDate } = body;
   const engraving = typeof body.engraving === 'string' ? body.engraving.trim() : body.engraving;
 
@@ -93,6 +98,9 @@ router.patch('/', async (req, res) => {
           ? { $literal: lastCheckInDate }
           : { $ifNull: ['$lastCheckInDate', null] },
         engraving: hasEngraving ? { $literal: engraving } : { $ifNull: ['$engraving', null] },
+        reminderMinutes: hasReminder
+          ? { $literal: body.reminderMinutes }
+          : { $ifNull: ['$reminderMinutes', REMINDER_DEFAULT] },
         createdAt: { $ifNull: ['$createdAt', '$$NOW'] },
         updatedAt: '$$NOW',
       },

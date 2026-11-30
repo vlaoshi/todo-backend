@@ -87,6 +87,24 @@ const todoSchema = new mongoose.Schema(
       validate: { validator: Number.isInteger, message: '보너스 XP는 정수여야 해요' },
     },
 
+    // 알림 설정: 직접 고른 목록을 쓸지 여부. false면 설정의 기본값(몇 분 전)을 따라요.
+    customReminders: {
+      type: Boolean,
+      default: false,
+    },
+
+    // 직접 고른 알림 목록: 정한 시각 몇 분 전인지 (최대 3개, 0은 정한 시각)
+    reminders: {
+      type: [Number],
+      default: [],
+    },
+
+    // 이미 보낸 알림 기록 ("날짜T시각|몇분전"). 같은 알림을 두 번 보내지 않게 서버만 써요.
+    remindedKeys: {
+      type: [String],
+      default: [],
+    },
+
     // 중요한 일 ⭐ (그날 목록 맨 위에 고정)
     starred: {
       type: Boolean,
@@ -102,6 +120,10 @@ const todoSchema = new mongoose.Schema(
         ret.id = String(ret._id);
         delete ret._id;
         delete ret.user;
+        // 응답에는 알림 설정만 보여 줘요 (null: 기본값 사용, 배열: 직접 고른 목록)
+        ret.reminders = doc.customReminders ? doc.reminders : null;
+        delete ret.customReminders;
+        delete ret.remindedKeys;
         return ret;
       },
     },

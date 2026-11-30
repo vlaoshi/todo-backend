@@ -4,6 +4,10 @@ import mongoose from 'mongoose';
 import { DATE_PATTERN, DATE_MESSAGE } from '../lib/validators.js';
 
 // 진화 단계 기준: xp가 minXp 이상이면 그 단계예요. (minXp 오름차순)
+// 시간을 정한 할 일을 몇 분 전에 알릴지 (프론트 설정 목록과 같게). 0은 정한 시각에 바로.
+export const REMINDER_CHOICES = [0, 5, 10, 15, 30, 60];
+export const REMINDER_DEFAULT = 10;
+
 export const STAGES = [
   { stage: 1, name: '알', minXp: 0 },
   { stage: 2, name: '아기', minXp: 40 },
@@ -66,6 +70,13 @@ const profileSchema = new mongoose.Schema(
       type: String,
       default: null,
       match: [DATE_PATTERN, DATE_MESSAGE],
+    },
+
+    // 시간을 정한 할 일 알림: 몇 분 전에 알릴지 (REMINDER_CHOICES 중 하나, 기본 10분)
+    reminderMinutes: {
+      type: Number,
+      default: REMINDER_DEFAULT,
+      validate: { validator: (v) => REMINDER_CHOICES.includes(v), message: '알림 시간은 목록에서 골라 주세요' },
     },
 
     // 게임기에 새긴 문구 (예: "작심 30년!", "민지의 투두")

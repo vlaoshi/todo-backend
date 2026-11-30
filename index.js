@@ -9,6 +9,8 @@ import profileRouter from './routers/profile.js';
 import routinesRouter from './routers/routines.js';
 import accountsRouter from './routers/accounts.js';
 import regionRouter from './routers/region.js';
+import pushRouter from './routers/push.js';
+import { tick as reminderTick } from './lib/reminders.js';
 import { initFirebase } from './lib/firebase.js';
 
 // .env 읽기: `node index.js`, `npm run dev` 어느 쪽으로 실행해도 적용돼요.
@@ -76,6 +78,9 @@ app.use('/api/accounts', accountsRouter);
 // 지역 이름 API (로그인 필요, 키는 KAKAO_REST_KEY 환경 변수)
 app.use('/api/region', regionRouter);
 
+// 웹 푸시 알림 API (구독 저장·취소, 공개 키, 테스트)
+app.use('/api/push', pushRouter);
+
 // 할 일 API (로그인 필요)
 app.use('/api/todos', todosRouter);
 
@@ -110,6 +115,11 @@ try {
   app.listen(PORT, () => {
     console.log(`서버 실행 중: http://localhost:${PORT}`);
   });
+
+  // 시간 알림: 1분마다 확인 (키가 없으면 아무것도 하지 않아요)
+  setInterval(() => {
+    reminderTick().catch((err) => console.error('알림 확인 실패:', err.message));
+  }, 60 * 1000);
 } catch (err) {
   console.error('몽고디비 연결 실패:', err.message);
   process.exit(1);
